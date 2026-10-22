@@ -7,7 +7,9 @@ import { useRouter } from 'expo-router';
 import Drawer from 'expo-router/drawer';
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -26,6 +28,13 @@ export default function CreateProductScreen() {
     name,
     setName,
     categoryId,
+    setCategoryId,
+    selectedCategoryName,
+    setSelectedCategoryName,
+    categories,
+    isLoadingCategories,
+    isCategoryShowModal,
+    setIsCategoryShowModal,
     sku,
     setSku,
     description,
@@ -92,15 +101,19 @@ export default function CreateProductScreen() {
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Categoría</Text>
               <TouchableOpacity
-                style={[styles.selectorInput, styles.disabledInput]}
-                disabled
+                style={styles.selectorInput}
+                onPress={() => setIsCategoryShowModal(true)}
+                disabled={isLoadingProduct}
               >
-                <Text style={styles.selectorText}>
-                  {categoryId === null
-                    ? 'Selecciona la categoría'
-                    : `Categoría temporal (ID ${categoryId})`}
+                <Text
+                  style={[
+                    styles.selectorText,
+                    selectedCategoryName ? styles.selectorTextSelected : null,
+                  ]}
+                >
+                  {selectedCategoryName || 'Seleccionar categoría'}
                 </Text>
-                <Feather name="lock" size={16} color="#6B7280" />
+                <Feather name="chevron-down" size={16} color="#6B7280" />
               </TouchableOpacity>
             </View>
 
@@ -240,6 +253,68 @@ export default function CreateProductScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={isCategoryShowModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsCategoryShowModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Seleccionar categoría</Text>
+              <TouchableOpacity onPress={() => setIsCategoryShowModal(false)}>
+                <Feather name="x" size={22} color="#252933" />
+              </TouchableOpacity>
+            </View>
+
+            {isLoadingCategories ? (
+              <ActivityIndicator size="large" color="#006C47" />
+            ) : (
+              <FlatList
+                data={categories}
+                keyExtractor={(item) => item.id.toString()}
+                style={styles.categoryList}
+                ListEmptyComponent={
+                  <Text style={styles.categoryEmptyText}>
+                    No hay categorías disponibles.
+                  </Text>
+                }
+                renderItem={({ item }) => {
+                  const isSelected = item.id === categoryId;
+
+                  return (
+                    <TouchableOpacity
+                      style={[
+                        styles.categoryOption,
+                        isSelected && styles.categoryOptionSelected,
+                      ]}
+                      onPress={() => {
+                        setCategoryId(item.id);
+                        setSelectedCategoryName(item.name);
+                        setIsCategoryShowModal(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryOptionText,
+                          isSelected && styles.categoryOptionTextSelected,
+                        ]}
+                      >
+                        {item.name}
+                      </Text>
+                      {isSelected ? (
+                        <Feather name="check" size={18} color="#006C47" />
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -340,9 +415,62 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#6B7280',
   },
-  disabledInput: {
-    backgroundColor: '#F9FAFB',
-    opacity: 0.8,
+  selectorTextSelected: {
+    color: '#111827',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    padding: 20,
+    maxHeight: '60%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#252933',
+  },
+  categoryList: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  categoryOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  categoryOptionSelected: {
+    backgroundColor: '#ECFDF5',
+  },
+  categoryOptionText: {
+    fontSize: 16,
+    color: '#252933',
+  },
+  categoryOptionTextSelected: {
+    color: '#006C47',
+    fontWeight: '600',
+  },
+  categoryEmptyText: {
+    fontSize: 14,
+    color: '#6B7280',
+    paddingVertical: 12,
   },
   inputWithIcon: {
     height: 48,

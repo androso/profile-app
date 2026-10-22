@@ -1,19 +1,23 @@
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { CategoryService } from '../../categories/service/category.service';
+import type { CategoryResponse } from '../../categories/models/category.model';
 import { useAuth } from '../../context/AuthContext';
 import type { CreateProductRequest } from '../models/product.model';
 import { ProductService } from '../service/product.service';
-
-const DEFAULT_CATEGORY_ID = 1;
 
 export function useCreateProduct() {
   const router = useRouter();
   const { token } = useAuth();
 
   const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState<number | null>(DEFAULT_CATEGORY_ID);
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [selectedCategoryName, setSelectedCategoryName] = useState('');
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [isCategoryShowModal, setIsCategoryShowModal] = useState(false);
   const [sku, setSku] = useState('');
   const [description, setDescription] = useState('');
   const [regularPrice, setRegularPrice] = useState('');
@@ -23,9 +27,48 @@ export function useCreateProduct() {
   const [isLoadingProduct, setIsLoadingProduct] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchCategories = async () => {
+      if (!token?.trim()) {
+        return;
+      }
+
+      setIsLoadingCategories(true);
+
+      try {
+        const data = await CategoryService.getCategories(token);
+
+        if (!isActive) {
+          return;
+        }
+
+        setCategories(data);
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : 'Error al cargar las categorías.';
+        console.error('Error al cargar las categorías:', message);
+      } finally {
+        if (isActive) {
+          setIsLoadingCategories(false);
+        }
+      }
+    };
+
+    void fetchCategories();
+
+    return () => {
+      isActive = false;
+    };
+  }, [token]);
+
   const resetForm = () => {
     setName('');
-    setCategoryId(DEFAULT_CATEGORY_ID);
+    setCategoryId(null);
+    setSelectedCategoryName('');
     setSku('');
     setDescription('');
     setRegularPrice('');
@@ -43,6 +86,7 @@ export function useCreateProduct() {
     setErrorMessage(null);
 
     const trimmedName = name.trim();
+    const trimmedSku = sku.trim();
     const trimmedDescription = description.trim();
     const trimmedRegularPrice = regularPrice.trim();
     const trimmedOfferPrice = offerPrice.trim();
@@ -66,6 +110,11 @@ export function useCreateProduct() {
 
     if (categoryId === null) {
       setErrorMessage('Selecciona una categoría para el producto.');
+      return;
+    }
+
+    if (!trimmedSku) {
+      setErrorMessage('Ingresa el SKU del producto.');
       return;
     }
 
@@ -111,7 +160,7 @@ export function useCreateProduct() {
 
     const productRequest: CreateProductRequest = {
       name: trimmedName,
-      categoryId,
+      categoryId: Number(categoryId),
       description: trimmedDescription,
       regularPrice: parsedRegularPrice,
       ...(parsedOfferPrice === undefined ? {} : { offerPrice: parsedOfferPrice }),
@@ -124,9 +173,14 @@ export function useCreateProduct() {
     try {
       const newProduct = await ProductService.createProduct(productRequest, token);
 
+      console.log(
+        'Respuesta del servicio/API (createProduct):',
+        JSON.stringify(newProduct, null, 2),
+      );
+
       Alert.alert(
-        'Producto creado',
-        `El producto ${newProduct.name} se creó correctamente.`,
+        'Exito',
+        'Producto creado correctamente',
         [
           {
             text: 'Aceptar',
@@ -154,6 +208,12 @@ export function useCreateProduct() {
     setName,
     categoryId,
     setCategoryId,
+    selectedCategoryName,
+    setSelectedCategoryName,
+    categories,
+    isLoadingCategories,
+    isCategoryShowModal,
+    setIsCategoryShowModal,
     sku,
     setSku,
     description,
@@ -171,3 +231,4 @@ export function useCreateProduct() {
     submitProduct,
   };
 }
+
