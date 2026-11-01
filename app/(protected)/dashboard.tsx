@@ -13,156 +13,31 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DrawerActions } from "@react-navigation/native";
 import { useDrawer } from "../../src/admin/viewmodels/use-drawer";
-import { CategoryService } from "../../src/categories/service/category.service";
-import { useAuth } from "../../src/context/AuthContext";
+import { useCreateProduct } from "../../src/products/viewmodels/useCreateProduct";
 import { FlatList, TextInput } from "react-native-gesture-handler";
-import { useEffect, useMemo, useState } from "react";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 44) / 2;
-
-interface Product {
-	id: string;
-	title: string;
-	description: string;
-	price: number;
-	image: string;
-	isNew?: boolean;
-	category: string;
-}
-
-const MOCK_PRODUCTS: Product[] = [
-	{
-		id: "1",
-		title: "Premium Audio",
-		description: "Wireless Noise Cancelling",
-		price: 299.0,
-		image:
-			"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600&auto=format&fit=crop",
-		isNew: true,
-		category: "Electronics",
-	},
-	{
-		id: "2",
-		title: "Eon Classic Wrist",
-		description: "Genuine Leather Strap",
-		price: 145.0,
-		image:
-			"https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=600&auto=format&fit=crop",
-		category: "Fashions",
-	},
-	{
-		id: "3",
-		title: "Velocity Running",
-		description: "Peak Performance Gear",
-		price: 89.99,
-		image:
-			"https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=600&auto=format&fit=crop",
-		category: "Fashions",
-	},
-	{
-		id: "4",
-		title: "Insta-Capture",
-		description: "Vintage Aesthetics",
-		price: 120.0,
-		image:
-			"https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=600&auto=format&fit=crop",
-		category: "Electronics",
-	},
-	{
-		id: "5",
-		title: "Console Controller",
-		description: "Built for Next-Gen Gaming",
-		price: 69.99,
-		image:
-			"https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=80&w=600&auto=format&fit=crop",
-		isNew: true,
-		category: "VideoGames",
-	},
-];
 
 export default function DashboardScreen() {
 	const navigation = useNavigation();
 	const router = useRouter();
 	const { profile } = useDrawer();
-	const { token } = useAuth();
-
-	const [categories, setCategories] = useState(["All Categories"]);
-	const [selectedCategory, setSelectedCategory] = useState("All Categories");
-	const [searchQuery, setSearchQuery] = useState("");
-	const [isLoadingCategories, setIsLoadingCategories] = useState(false);
-
-	useEffect(() => {
-		let isActive = true;
-
-		const fetchCategories = async () => {
-			if (!token?.trim()) {
-				setCategories(["All Categories"]);
-				setSelectedCategory("All Categories");
-				setIsLoadingCategories(false);
-				return;
-			}
-
-			setIsLoadingCategories(true);
-
-			try {
-				const data = await CategoryService.getCategories(token);
-				const categoryNames = Array.from(
-					new Set(
-						data
-							.map((category) => category.name.trim())
-							.filter((name) => name.length > 0),
-					),
-				);
-
-				if (!isActive) {
-					return;
-				}
-
-				setCategories(["All Categories", ...categoryNames]);
-				setSelectedCategory((currentCategory) =>
-					categoryNames.includes(currentCategory)
-						? currentCategory
-						: "All Categories",
-				);
-			} catch (error: unknown) {
-				if (isActive) {
-					const message =
-						error instanceof Error && error.message
-							? error.message
-							: "No se pudieron obtener las categorías.";
-					console.error("[Dashboard] Failed to load categories:", message);
-				}
-			} finally {
-				if (isActive) {
-					setIsLoadingCategories(false);
-				}
-			}
-		};
-
-		void fetchCategories();
-
-		return () => {
-			isActive = false;
-		};
-	}, [token]);
+	const {
+		categories,
+		selectedCategoryId,
+		setSelectedCategoryId,
+		products,
+		searchQuery,
+		setSearchQuery,
+		isLoadingCategories,
+		isLoadingProduct,
+		refreshProducts,
+	} = useCreateProduct();
 
 	const openMenu = () => {
 		navigation.dispatch(DrawerActions.openDrawer());
 	};
-
-	const filteredProductByCategory = useMemo(() => {
-		return MOCK_PRODUCTS.filter((product) => {
-			const matchCategory =
-				selectedCategory === "All Categories" ||
-				product.category === selectedCategory;
-			const matchSearch =
-				product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-				product.description.toLowerCase().includes(searchQuery.toLowerCase());
-
-			return matchCategory && matchSearch;
-		});
-	}, [selectedCategory, searchQuery]);
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -204,14 +79,16 @@ export default function DashboardScreen() {
 					<FlatList
 						horizontal
 						showsHorizontalScrollIndicator={false}
-						data={categories}
-						keyExtractor={(item) => item}
+						data={[{ id: null, name: "All Categories" }, ...categories]}
+						keyExtractor={(item) => item.id === null ? "all" : item.id.toString()}
 						contentContainerStyle={styles.categoriesList}
 						renderItem={({ item }) => {
-							const isSelected = item === selectedCategory;
+							const isSelected = item.id === selectedCategoryId;
 							return (
 								<TouchableOpacity
-									onPress={() => setSelectedCategory(item)}
+									onPress={() => setSelectedCategoryId(item.id)}
+									accessibilityRole="button"
+									accessibilityState={{ selected: isSelected }}
 									style={[
 										styles.categoryItem,
 										isSelected && styles.categoryItemSelected,
@@ -223,7 +100,7 @@ export default function DashboardScreen() {
 											isSelected && styles.categoryTextSelected,
 										]}
 									>
-										{item}
+										{item.name}
 									</Text>
 								</TouchableOpacity>
 							);
@@ -232,35 +109,52 @@ export default function DashboardScreen() {
 				)}
 			</View>
 			<FlatList
-				data={filteredProductByCategory}
-				keyExtractor={(item) => item.id}
+				data={products}
+				keyExtractor={(item) => item.id.toString()}
 				numColumns={2}
 				showsVerticalScrollIndicator={false}
 				style={{ flex: 1 }}
 				contentContainerStyle={styles.productList}
 				columnWrapperStyle={styles.gridRowSpace}
+				refreshing={isLoadingProduct}
+				onRefresh={() => void refreshProducts()}
+				ListEmptyComponent={
+					isLoadingCategories || isLoadingProduct ? (
+						<ActivityIndicator color="#005C3A" size="large" className="mt-10" />
+					) : (
+						<View className="items-center gap-3 py-10">
+							<Ionicons name="bag-handle-outline" size={48} color="#9CA3AF" />
+							<Text className="text-center text-base text-gray-500">
+								{searchQuery.trim()
+									? "No se encontraron productos para tu búsqueda."
+									: "No hay productos en esta categoría."}
+							</Text>
+						</View>
+					)
+				}
 				renderItem={({ item }) => {
 					return (
 						<View style={styles.cardContainer}>
 							<View style={styles.imageWrapper}>
-								<Image
-									source={{ uri: item.image }}
-									style={styles.productImage}
-									resizeMode="cover"
-								/>
-								{item.isNew && (
-									<View style={styles.newBadge}>
-										<Text style={styles.newBadgeText}>NEW</Text>
+								{item.imageUrl ? (
+									<Image
+										source={{ uri: item.imageUrl }}
+										style={styles.productImage}
+										resizeMode="cover"
+									/>
+								) : (
+									<View className="flex-1 items-center justify-center">
+										<Ionicons name="cube-outline" size={48} color="#9CA3AF" />
 									</View>
 								)}
 							</View>
 							<View style={styles.productInfo}>
-								<Text style={styles.productTitle}>{item.title}</Text>
+								<Text style={styles.productTitle}>{item.name}</Text>
 								<Text style={styles.productDescription}>
 									{item.description}
 								</Text>
 								<View style={styles.priceRow}>
-									<Text>{item.price.toFixed(2)}</Text>
+									<Text>${(Number(item.regularPrice) || 0).toFixed(2)}</Text>
 									<TouchableOpacity style={styles.cartBtn}>
 										<Ionicons
 											name="cart-outline"
@@ -398,20 +292,6 @@ const styles = StyleSheet.create({
 		fontSize: 11,
 		color: "#6B7280",
 		marginBottom: 4,
-	},
-	newBadge: {
-		position: "absolute",
-		top: 10,
-		left: 10,
-		backgroundColor: "#005C3A",
-		paddingHorizontal: 8,
-		paddingVertical: 4,
-		borderRadius: 6,
-	},
-	newBadgeText: {
-		color: "#FFFFFF",
-		fontSize: 10,
-		fontWeight: "bold",
 	},
 	priceRow: {
 		flexDirection: "row",

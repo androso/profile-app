@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Drawer from 'expo-router/drawer';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -26,8 +26,14 @@ export default function CategoryScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submissionInProgress = useRef(false);
 
   const handleSaveCategory = async () => {
+    if (submissionInProgress.current) {
+      return;
+    }
+    setErrorMessage(null);
     const trimmedName = name.trim();
     const trimmedDescription = description.trim();
 
@@ -52,6 +58,7 @@ export default function CategoryScreen() {
       return;
     }
 
+    submissionInProgress.current = true;
     setIsLoading(true);
 
     try {
@@ -61,27 +68,25 @@ export default function CategoryScreen() {
         token,
       );
 
+      setName('');
+      setDescription('');
+      router.replace({
+        pathname: '/dashboard',
+        params: { categoryId: String(newCategory.id), refresh: String(Date.now()) },
+      });
       Alert.alert(
         'Categoría creada',
         `La categoría ${newCategory.name} se guardó exitosamente.`,
-        [
-          {
-            text: 'Aceptar',
-            onPress: () => {
-              setName('');
-              setDescription('');
-              router.replace('/dashboard');
-            },
-          },
-        ],
       );
     } catch (error: unknown) {
       const message =
         error instanceof Error && error.message
           ? error.message
           : 'No se pudo guardar la categoría.';
+      setErrorMessage(message);
       Alert.alert('Error al guardar categoría', message);
     } finally {
+      submissionInProgress.current = false;
       setIsLoading(false);
     }
   };
@@ -109,6 +114,7 @@ export default function CategoryScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.logoText}>
             Ingresa los datos esenciales para catalogar los productos en el
@@ -141,6 +147,12 @@ export default function CategoryScreen() {
               />
             </View>
 
+            {errorMessage ? (
+              <Text accessibilityRole="alert" className="mb-3 text-sm text-red-600">
+                {errorMessage}
+              </Text>
+            ) : null}
+
             <TouchableOpacity
               style={[styles.btnSave, isLoading && styles.btnSaveDisabled]}
               onPress={() => void handleSaveCategory()}
@@ -163,6 +175,7 @@ export default function CategoryScreen() {
 
             <TouchableOpacity
               style={styles.btnCancel}
+              disabled={isLoading}
               onPress={() => router.replace('/inventory')}
             >
               <Text style={styles.btnCancelText}>Cancelar</Text>

@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { UserResponse } from '../auth/models/auth.model';
+import { AuthService } from '../auth/service/auth.service';
 
 const TOKEN_KEY = '@auth_token';
 const USER_KEY = '@auth_user';
@@ -19,6 +20,7 @@ interface AuthContextType {
   user: UserResponse | null;
   isLoadingSession: boolean;
   saveSession: (token: string, user: UserResponse) => Promise<void>;
+  updateUserSession: (user: UserResponse) => Promise<void>;
   clearSession: () => Promise<void>;
 }
 
@@ -32,14 +34,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loadSession = async () => {
       try {
-        const [savedToken, savedUser] = await Promise.all([
-          AsyncStorage.getItem(TOKEN_KEY),
-          AsyncStorage.getItem(USER_KEY),
-        ]);
+        const savedToken = await AsyncStorage.getItem(TOKEN_KEY);
+        const savedUser = await AsyncStorage.getItem(USER_KEY);
 
         if (savedToken && savedUser) {
-          setToken(savedToken);
-          setUser(JSON.parse(savedUser) as UserResponse);
+          const restoredUser = JSON.parse(savedUser) as UserResponse;
+          let isValid: boolean;
+
+          try {
+            isValid = await AuthService.validateToken(savedToken);
+          } catch {
+            setToken(savedToken);
+            setUser(restoredUser);
+            return;
+          }
+
+          if (isValid) {
+            setToken(savedToken);
+            setUser(restoredUser);
+          } else {
+            await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+          }
         }
       } catch (error) {
         console.error('[Auth] Failed to restore session:', error);
@@ -64,15 +79,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const updateUserSession = useCallback(async (updatedUser: UserResponse) => {
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+    setUser(updatedUser);
+  }, []);
+
   const value = useMemo(
     () => ({
       token,
       user,
       isLoadingSession,
       saveSession,
+      updateUserSession,
       clearSession,
     }),
-    [token, user, isLoadingSession, saveSession, clearSession],
+    [token, user, isLoadingSession, saveSession, updateUserSession, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

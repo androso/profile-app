@@ -28,3 +28,9 @@ export interface RegisterRequest {
   lastname: string;
   phone: string;
 }
+
+export interface UpdateUserRequest {
+  name: string;
+  lastname: string;
+  phone: string;
+}

@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { CategoryService } from '../../categories/service/category.service';
-import type { CategoryResponse } from '../../categories/models/category.model';
+import {
+  CategoryService,
+  type CategoryResponse,
+} from '../../categories/service/category.service';
 import { useAuth } from '../../context/AuthContext';
-import type { CreateProductRequest } from '../models/product.model';
+import type { CreateProductRequest, ProductItem } from '../models/product.model';
 import { ProductService } from '../service/product.service';
 
 export function useCreateProduct() {
@@ -26,44 +28,77 @@ export function useCreateProduct() {
   const [minStockAlert, setMinStockAlert] = useState('');
   const [isLoadingProduct, setIsLoadingProduct] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submissionInProgress = useRef(false);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [products, setProducts] = useState<ProductItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchCategories = async () => {
+    if (!token) {
+      return;
+    }
+
+    setIsLoadingCategories(true);
+    try {
+      const data = await CategoryService.getCategories(token);
+      setCategories(data);
+    } catch {
+      console.log('Error al cargar las categorías.');
+    } finally {
+      setIsLoadingCategories(false);
+    }
+  };
+
+  const fetchProducts = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+
+    setIsLoadingProduct(true);
+    try {
+      if (selectedCategoryId === null) {
+        const data = await ProductService.getProductsByCategoryId(1, token);
+        setProducts(data);
+      } else {
+        const data = await ProductService.getProductsByCategoryId(
+          Number(selectedCategoryId),
+          token,
+        );
+        setProducts(data);
+      }
+    } catch {
+      console.log('Error al traer los productos.');
+      setProducts([]);
+    } finally {
+      setIsLoadingProduct(false);
+    }
+  }, [token, selectedCategoryId]);
 
   useEffect(() => {
-    let isActive = true;
-
-    const fetchCategories = async () => {
-      if (!token?.trim()) {
-        return;
-      }
-
-      setIsLoadingCategories(true);
-
-      try {
-        const data = await CategoryService.getCategories(token);
-
-        if (!isActive) {
-          return;
-        }
-
-        setCategories(data);
-      } catch (error: unknown) {
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Error al cargar las categorías.';
-        console.error('Error al cargar las categorías:', message);
-      } finally {
-        if (isActive) {
-          setIsLoadingCategories(false);
-        }
-      }
-    };
-
-    void fetchCategories();
-
-    return () => {
-      isActive = false;
-    };
+    if (token) {
+      void fetchCategories();
+    }
   }, [token]);
+
+  useEffect(() => {
+    void fetchProducts();
+  }, [fetchProducts]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const query = searchQuery.toLowerCase().trim();
+      if (!query) {
+        return true;
+      }
+
+      return (
+        product.name.toLowerCase().includes(query) ||
+        (product.description
+          ? product.description.toLowerCase().includes(query)
+          : false)
+      );
+    });
+  }, [products, searchQuery]);
 
   const resetForm = () => {
     setName('');
@@ -79,7 +114,7 @@ export function useCreateProduct() {
   };
 
   const submitProduct = async () => {
-    if (isLoadingProduct) {
+    if (submissionInProgress.current) {
       return;
     }
 
@@ -110,6 +145,11 @@ export function useCreateProduct() {
 
     if (categoryId === null) {
       setErrorMessage('Selecciona una categoría para el producto.');
+      return;
+    }
+
+    if (isLoadingCategories) {
+      setErrorMessage('Espera a que se carguen las categorías.');
       return;
     }
 
@@ -161,6 +201,7 @@ export function useCreateProduct() {
     const productRequest: CreateProductRequest = {
       name: trimmedName,
       categoryId: Number(categoryId),
+      sku: trimmedSku,
       description: trimmedDescription,
       regularPrice: parsedRegularPrice,
       ...(parsedOfferPrice === undefined ? {} : { offerPrice: parsedOfferPrice }),
@@ -168,37 +209,28 @@ export function useCreateProduct() {
       minStockAlert: parsedMinStockAlert,
     };
 
+    submissionInProgress.current = true;
     setIsLoadingProduct(true);
 
     try {
-      const newProduct = await ProductService.createProduct(productRequest, token);
-
-      console.log(
-        'Respuesta del servicio/API (createProduct):',
-        JSON.stringify(newProduct, null, 2),
-      );
-
-      Alert.alert(
-        'Exito',
-        'Producto creado correctamente',
-        [
-          {
-            text: 'Aceptar',
-            onPress: () => {
-              resetForm();
-              router.replace('/inventory');
-            },
-          },
-        ],
-      );
+      await ProductService.createProduct(productRequest, token);
+      resetForm();
+      router.replace({
+        pathname: '/dashboard',
+        params: {
+          categoryId: String(productRequest.categoryId),
+          refresh: String(Date.now()),
+        },
+      });
+      Alert.alert('Éxito', 'Producto creado correctamente');
     } catch (error: unknown) {
       const message =
         error instanceof Error && error.message
           ? error.message
           : 'No se pudo crear el producto.';
       setErrorMessage(message);
-      console.error('[Products] Failed to create product:', message);
     } finally {
+      submissionInProgress.current = false;
       setIsLoadingProduct(false);
     }
   };
@@ -212,6 +244,7 @@ export function useCreateProduct() {
     setSelectedCategoryName,
     categories,
     isLoadingCategories,
+    fetchCategories,
     isCategoryShowModal,
     setIsCategoryShowModal,
     sku,
@@ -229,6 +262,12 @@ export function useCreateProduct() {
     isLoadingProduct,
     errorMessage,
     submitProduct,
+    selectedCategoryId,
+    setSelectedCategoryId,
+    products: filteredProducts,
+    searchQuery,
+    setSearchQuery,
+    refreshProducts: fetchProducts,
   };
 }
 

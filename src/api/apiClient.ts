@@ -44,3 +44,10 @@ export function getApiErrorMessage(
 
   return error.message || fallbackMessage;
 }
+
+export function logApiError(operation: string, error: unknown): void {
+  console.error(`[${operation}] Request failed.`, {
+    status: axios.isAxiosError(error) ? error.response?.status ?? null : null,
+    code: axios.isAxiosError(error) ? error.code ?? null : null,
+  });
+}

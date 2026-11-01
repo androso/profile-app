@@ -75,6 +75,7 @@ export default function CreateProductScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={styles.card}>
             <View style={styles.cardHeader}>
@@ -291,6 +292,7 @@ export default function CreateProductScreen() {
                         isSelected && styles.categoryOptionSelected,
                       ]}
                       onPress={() => {
+                        console.info('[Products] Selected category.', { categoryId: item.id });
                         setCategoryId(item.id);
                         setSelectedCategoryName(item.name);
                         setIsCategoryShowModal(false);

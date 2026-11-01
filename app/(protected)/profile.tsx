@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import Drawer from "expo-router/drawer";
 import {
+	ActivityIndicator,
 	Image,
 	ScrollView,
 	StyleSheet,
@@ -13,12 +14,25 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useDrawer } from "../../src/admin/viewmodels/use-drawer";
+import { useProfile } from "../../src/admin/viewmodels/use-profile";
 import { useAuth } from "../../src/context/AuthContext";
 
 export default function ProfileScreen() {
 	const router = useRouter();
 	const { profile } = useDrawer();
 	const { user } = useAuth();
+	const {
+		name,
+		setName,
+		lastName,
+		setLastName,
+		phone,
+		setPhone,
+		isUpdating,
+		errorMessage,
+		successMessage,
+		handleUpdateUser,
+	} = useProfile();
 
 	const goBack = () => {
 		if (router.canGoBack()) {
@@ -41,6 +55,7 @@ export default function ProfileScreen() {
 			<ScrollView
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={styles.scrollContent}
+				keyboardShouldPersistTaps="handled"
 			>
 				<View style={styles.profileCard}>
 					<View style={styles.imageWrapper}>
@@ -68,7 +83,7 @@ export default function ProfileScreen() {
 				<View style={styles.sectionCard}>
 					<Text style={styles.personalHeader}>Personal Information</Text>
 					<View style={styles.inputGroup}>
-						<Text style={styles.inputLabel}>Full name</Text>
+						<Text style={styles.inputLabel}>Name</Text>
 						<View style={styles.inputWrapper}>
 							<Ionicons
 								name="person-outline"
@@ -77,8 +92,31 @@ export default function ProfileScreen() {
 							/>
 							<TextInput
 								style={styles.input}
-								placeholder="Full name"
-								value={user?.name ?? "Usuario no identificado"}
+								placeholder="Name"
+								autoCapitalize="words"
+								value={name}
+								onChangeText={setName}
+								editable={!isUpdating}
+								accessibilityLabel="Name"
+							/>
+						</View>
+					</View>
+					<View style={styles.inputGroup}>
+						<Text style={styles.inputLabel}>Last name</Text>
+						<View style={styles.inputWrapper}>
+							<Ionicons
+								name="person-outline"
+								size={20}
+								style={styles.inputIcon}
+							/>
+							<TextInput
+								style={styles.input}
+								placeholder="Last name"
+								autoCapitalize="words"
+								value={lastName}
+								onChangeText={setLastName}
+								editable={!isUpdating}
+								accessibilityLabel="Last name"
 							/>
 						</View>
 					</View>
@@ -94,6 +132,8 @@ export default function ProfileScreen() {
 								style={styles.input}
 								placeholder="Email address"
 								value={user?.email ?? "Sin correo electrónico"}
+								editable={false}
+								accessibilityLabel="Email address (read-only)"
 							/>
 						</View>
 					</View>
@@ -109,10 +149,43 @@ export default function ProfileScreen() {
 								style={styles.input}
 								placeholder="Phone number"
 								keyboardType="phone-pad"
-								value={user?.phone ?? "Sin número de teléfono"}
+								value={phone}
+								onChangeText={setPhone}
+								editable={!isUpdating}
+								accessibilityLabel="Phone number"
 							/>
 						</View>
 					</View>
+					{errorMessage ? (
+						<Text
+							accessibilityRole="alert"
+							className="mb-3 text-sm text-red-600"
+						>
+							{errorMessage}
+						</Text>
+					) : null}
+					{successMessage ? (
+						<Text
+							accessibilityLiveRegion="polite"
+							className="mb-3 text-sm text-[#047857]"
+						>
+							{successMessage}
+						</Text>
+					) : null}
+					<TouchableOpacity
+						className={`h-12 flex-row items-center justify-center rounded-xl bg-[#047857] ${isUpdating ? "opacity-60" : ""}`}
+						onPress={handleUpdateUser}
+						disabled={isUpdating}
+						accessibilityRole="button"
+						accessibilityLabel="Save Changes"
+						accessibilityState={{ disabled: isUpdating, busy: isUpdating }}
+					>
+						{isUpdating ? (
+							<ActivityIndicator color="#FFFFFF" />
+						) : (
+							<Text className="text-base font-bold text-white">Save Changes</Text>
+						)}
+					</TouchableOpacity>
 				</View>
 			</ScrollView>
 		</SafeAreaView>
