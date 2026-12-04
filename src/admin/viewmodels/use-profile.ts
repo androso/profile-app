@@ -1,7 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 
 import { AuthService } from '../../auth/service/auth.service';
 import { useAuth } from '../../context/AuthContext';
+import {
+  lettersOnlyError,
+  phoneError,
+  sanitizeLettersOnly,
+  sanitizePhone,
+  type LetterFieldMessages,
+  type PhoneFieldMessages,
+} from '../../forms/field-rules';
+
+const nameMessages: LetterFieldMessages = {
+  empty: 'Enter your name.',
+  number: 'Name can only contain letters. Numbers are not allowed.',
+  symbol: 'Name can only contain letters.',
+};
+
+const lastNameMessages: LetterFieldMessages = {
+  empty: 'Enter your last name.',
+  number: 'Last name can only contain letters. Numbers are not allowed.',
+  symbol: 'Last name can only contain letters.',
+};
+
+const phoneMessages: PhoneFieldMessages = {
+  empty: 'Enter your phone number.',
+  invalid: 'Phone number can only contain numbers.',
+  length: 'Enter a phone number with 7 to 15 digits.',
+};
 
 export function useProfile() {
   const { user, token, updateUserSession } = useAuth();
@@ -10,6 +37,9 @@ export function useProfile() {
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [isUpdating, setIsUpdating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [lastNameError, setLastNameError] = useState<string | null>(null);
+  const [phoneErrorMessage, setPhoneErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const updateInProgress = useRef(false);
 
@@ -19,6 +49,24 @@ export function useProfile() {
     setPhone(user?.phone ?? '');
   }, [user]);
 
+  const onNameChange = (value: string) => {
+    const result = sanitizeLettersOnly(value, nameMessages);
+    setName(result.value);
+    setNameError(result.error);
+  };
+
+  const onLastNameChange = (value: string) => {
+    const result = sanitizeLettersOnly(value, lastNameMessages);
+    setLastName(result.value);
+    setLastNameError(result.error);
+  };
+
+  const onPhoneChange = (value: string) => {
+    const result = sanitizePhone(value, phoneMessages.invalid);
+    setPhone(result.value);
+    setPhoneErrorMessage(result.error);
+  };
+
   const handleUpdateUser = async () => {
     if (updateInProgress.current) {
       return;
@@ -27,21 +75,31 @@ export function useProfile() {
     setErrorMessage(null);
     setSuccessMessage(null);
 
+    const nextNameError = lettersOnlyError(name, nameMessages);
+    const nextLastNameError = lettersOnlyError(lastName, lastNameMessages);
+    const nextPhoneError = phoneError(phone, phoneMessages);
+    setNameError(nextNameError);
+    setLastNameError(nextLastNameError);
+    setPhoneErrorMessage(nextPhoneError);
+
+    const firstError = nextNameError ?? nextLastNameError ?? nextPhoneError;
+    if (firstError) {
+      Alert.alert('Check the form', firstError);
+      return;
+    }
+
+    if (!user?.id || !token) {
+      const message = 'Your session is unavailable. Please sign in again.';
+      setErrorMessage(message);
+      Alert.alert('Check the form', message);
+      return;
+    }
+
     const payload = {
       name: name.trim(),
       lastname: lastName.trim(),
       phone: phone.trim(),
     };
-
-    if (!payload.name || !payload.lastname || !payload.phone) {
-      setErrorMessage('Please enter your name, last name, and phone number.');
-      return;
-    }
-
-    if (!user?.id || !token) {
-      setErrorMessage('Your session is unavailable. Please sign in again.');
-      return;
-    }
 
     updateInProgress.current = true;
     setIsUpdating(true);
@@ -50,10 +108,12 @@ export function useProfile() {
       const updatedUser = await AuthService.updateUser(user.id, payload, token);
       await updateUserSession(updatedUser);
       setSuccessMessage('Your profile has been updated.');
+      Alert.alert('Profile saved', 'Your changes were saved successfully.');
     } catch (error: unknown) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Unable to update your profile.',
-      );
+      const message =
+        error instanceof Error ? error.message : 'Unable to update your profile.';
+      setErrorMessage(message);
+      Alert.alert('Profile update failed', message);
     } finally {
       updateInProgress.current = false;
       setIsUpdating(false);
@@ -62,13 +122,16 @@ export function useProfile() {
 
   return {
     name,
-    setName,
+    setName: onNameChange,
     lastName,
-    setLastName,
+    setLastName: onLastNameChange,
     phone,
-    setPhone,
+    setPhone: onPhoneChange,
     isUpdating,
     errorMessage,
+    nameError,
+    lastNameError,
+    phoneError: phoneErrorMessage,
     successMessage,
     handleUpdateUser,
   };

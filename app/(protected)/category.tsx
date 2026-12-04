@@ -17,17 +17,36 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FieldError } from '@/components/field-error';
 import { CategoryService } from '../../src/categories/service/category.service';
 import { useAuth } from '../../src/context/AuthContext';
+import {
+  lettersOnlyError,
+  sanitizeLettersOnly,
+  type LetterFieldMessages,
+} from '../../src/forms/field-rules';
+
+const categoryNameMessages: LetterFieldMessages = {
+  empty: 'Ingresa el nombre de la categoría.',
+  number: 'El nombre de la categoría solo admite letras. No se permiten números.',
+  symbol: 'El nombre de la categoría solo admite letras.',
+};
 
 export default function CategoryScreen() {
   const router = useRouter();
   const { token } = useAuth();
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const submissionInProgress = useRef(false);
+
+  const onNameChange = (value: string) => {
+    const result = sanitizeLettersOnly(value, categoryNameMessages);
+    setName(result.value);
+    setNameError(result.error);
+  };
 
   const handleSaveCategory = async () => {
     if (submissionInProgress.current) {
@@ -36,25 +55,26 @@ export default function CategoryScreen() {
     setErrorMessage(null);
     const trimmedName = name.trim();
     const trimmedDescription = description.trim();
+    const nextNameError = lettersOnlyError(name, categoryNameMessages);
+    setNameError(nextNameError);
 
-    if (!trimmedName) {
-      Alert.alert(
-        'Campo requerido',
-        'Por favor, ingrese el nombre de la categoría.',
-      );
+    if (nextNameError) {
+      setErrorMessage(nextNameError);
+      Alert.alert('Dato no válido', nextNameError);
       return;
     }
 
     if (!trimmedDescription) {
-      Alert.alert(
-        'Campo requerido',
-        'Por favor, ingrese la descripción de la categoría.',
-      );
+      const message = 'Por favor, ingrese la descripción de la categoría.';
+      setErrorMessage(message);
+      Alert.alert('Campo requerido', message);
       return;
     }
 
     if (!token?.trim()) {
-      Alert.alert('Error de sesión', 'No se encontró el token de sesión.');
+      const message = 'No se encontró el token de sesión.';
+      setErrorMessage(message);
+      Alert.alert('Error de sesión', message);
       return;
     }
 
@@ -128,9 +148,10 @@ export default function CategoryScreen() {
                 style={styles.textInput}
                 placeholder="Dulcería"
                 value={name}
-                onChangeText={setName}
+                onChangeText={onNameChange}
                 editable={!isLoading}
               />
+              <FieldError message={nameError} />
             </View>
 
             <View style={styles.inputGroup}>

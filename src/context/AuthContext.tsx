@@ -11,6 +11,7 @@ import {
 
 import { UserResponse } from '../auth/models/auth.model';
 import { AuthService } from '../auth/service/auth.service';
+import { registerUnauthorizedHandler } from '../api/apiClient';
 
 const TOKEN_KEY = '@auth_token';
 const USER_KEY = '@auth_user';
@@ -74,10 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSession = useCallback(async () => {
-    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
     setToken(null);
     setUser(null);
+    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
   }, []);
+
+  useEffect(() => registerUnauthorizedHandler(clearSession), [clearSession]);
 
   const updateUserSession = useCallback(async (updatedUser: UserResponse) => {
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(updatedUser));

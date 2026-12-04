@@ -153,6 +153,14 @@ export default function ProtectedLayout() {
         <Drawer.Screen name="orders" options={{ title: 'Orders' }} />
         <Drawer.Screen name="inventory" options={{ title: 'Inventory' }} />
         <Drawer.Screen
+          name="product-detail"
+          options={{
+            title: 'Detalle del producto',
+            headerShown: false,
+            drawerItemStyle: { display: 'none' },
+          }}
+        />
+        <Drawer.Screen
           name="profile"
           options={{
             title: 'Profile',

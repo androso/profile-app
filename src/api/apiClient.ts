@@ -6,6 +6,50 @@ export const API_URL = (
   configuredApiUrl || 'https://api-ecommerce-5aby.onrender.com'
 ).replace(/\/+$/, '');
 
+export const apiClient = axios.create({ baseURL: API_URL });
+
+type UnauthorizedHandler = () => Promise<void>;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let pendingLogout: Promise<void> | null = null;
+
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler): () => void {
+  unauthorizedHandler = handler;
+
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestPath = error.config?.url?.split(/[?#]/)[0].replace(/\/+$/, '');
+      const isLoginRequest = requestPath === 'auth/login' || requestPath?.endsWith('/auth/login');
+      const handler = unauthorizedHandler;
+
+      if (!isLoginRequest && handler) {
+        if (!pendingLogout) {
+          pendingLogout = Promise.resolve()
+            .then(handler)
+            .finally(() => { pendingLogout = null; });
+        }
+
+        try {
+          await pendingLogout;
+        } catch {
+          console.error('[Auth] Failed to remove saved session.');
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 export function getAuthorizationHeader(token: string): string {
   const normalizedToken = token
     .trim()

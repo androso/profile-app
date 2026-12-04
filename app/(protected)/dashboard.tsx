@@ -134,7 +134,32 @@ export default function DashboardScreen() {
 				}
 				renderItem={({ item }) => {
 					return (
-						<View style={styles.cardContainer}>
+						<TouchableOpacity
+							style={styles.cardContainer}
+							accessibilityRole="button"
+							accessibilityLabel={`Ver detalle de ${item.name}`}
+							onPress={() =>
+								router.push({
+									pathname: '/product-detail',
+									params: {
+										productId: String(item.id),
+										name: item.name,
+										categoryName: item.categoryName,
+										description: item.description,
+										regularPrice: String(item.regularPrice),
+										offerPrice:
+											typeof item.offerPrice === 'number'
+												? String(item.offerPrice)
+												: '',
+										initialStock:
+											typeof item.initialStock === 'number'
+												? String(item.initialStock)
+												: '',
+										imageUrl: item.imageUrl,
+									},
+								})
+							}
+						>
 							<View style={styles.imageWrapper}>
 								{item.imageUrl ? (
 									<Image
@@ -155,16 +180,16 @@ export default function DashboardScreen() {
 								</Text>
 								<View style={styles.priceRow}>
 									<Text>${(Number(item.regularPrice) || 0).toFixed(2)}</Text>
-									<TouchableOpacity style={styles.cartBtn}>
+									<View style={styles.cartBtn}>
 										<Ionicons
 											name="cart-outline"
 											size={16}
 											color="#FFFFFF"
 										/>
-									</TouchableOpacity>
+									</View>
 								</View>
 							</View>
-						</View>
+						</TouchableOpacity>
 					);
 				}}
 			/>

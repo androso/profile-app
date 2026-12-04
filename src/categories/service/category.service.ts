@@ -1,7 +1,6 @@
-import axios from 'axios';
-
 import {
   API_URL,
+  apiClient,
   getApiErrorMessage,
   logApiError,
 } from '../../api/apiClient';
@@ -17,7 +16,7 @@ export const CategoryService = {
   ): Promise<CategoryResponse> => {
     try {
       const authTokenHeader = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      const response = await axios.post<CategoryResponse>(
+      const response = await apiClient.post<CategoryResponse>(
         `${API_URL}/categories/create`,
         { name, description },
         {
@@ -41,7 +40,7 @@ export const CategoryService = {
   getCategories: async (token: string): Promise<CategoryResponse[]> => {
     try {
       const authTokenHeader = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      const response = await axios.get<CategoryResponse[]>(
+      const response = await apiClient.get<CategoryResponse[]>(
         `${API_URL}/categories`,
         {
           headers: {

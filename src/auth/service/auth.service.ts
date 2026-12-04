@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import {
   API_URL,
+  apiClient,
   getApiErrorMessage,
 } from '../../api/apiClient';
 import type {
@@ -33,7 +34,7 @@ export const AuthService = {
 
   login: async (email: string, password: string): Promise<AuthResponse> => {
     try {
-      const response = await axios.post<AuthResponse>(`${API_URL}/auth/login`, {
+      const response = await apiClient.post<AuthResponse>(`${API_URL}/auth/login`, {
         email,
         password,
       });
@@ -48,7 +49,7 @@ export const AuthService = {
 
   register: async (payload: RegisterRequest): Promise<AuthResponse> => {
     try {
-      const response = await axios.post<AuthResponse>(`${API_URL}/auth/register`, payload);
+      const response = await apiClient.post<AuthResponse>(`${API_URL}/auth/register`, payload);
 
       return response.data;
     } catch (error: unknown) {
@@ -70,7 +71,7 @@ export const AuthService = {
       formData.append('phone', payload.phone);
 
       const authTokenHeader = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      const response = await axios.put<UserResponse>(
+      const response = await apiClient.put<UserResponse>(
         `${API_URL}/users/upload/${userId}`,
         formData,
         {

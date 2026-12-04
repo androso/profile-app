@@ -1,6 +1,8 @@
+import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -31,6 +33,16 @@ export default function RegisterScreen() {
     setConfirmPassword,
     isLoading,
     errorMessage,
+    fullNameError,
+    lastNameError,
+    phoneError,
+    emailError,
+    passwordError,
+    confirmPasswordError,
+    isPasswordVisible,
+    togglePasswordVisibility,
+    isConfirmPasswordVisible,
+    toggleConfirmPasswordVisibility,
     handleRegister,
   } = useRegister();
 
@@ -38,7 +50,9 @@ export default function RegisterScreen() {
     const registered = await handleRegister();
 
     if (registered) {
-      router.replace('/(public)');
+      Alert.alert('Account created', 'Your account was saved successfully.', [
+        { text: 'OK', onPress: () => router.replace('/(public)') },
+      ]);
     }
   };
 
@@ -70,6 +84,7 @@ export default function RegisterScreen() {
               autoCapitalize="words"
               value={fullName}
               onChangeText={setFullName}
+              error={fullNameError}
             />
 
             <AuthField
@@ -79,6 +94,7 @@ export default function RegisterScreen() {
               autoCapitalize="words"
               value={lastname}
               onChangeText={setLastname}
+              error={lastNameError}
             />
 
             <AuthField
@@ -88,6 +104,7 @@ export default function RegisterScreen() {
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
+              error={phoneError}
             />
 
             <AuthField
@@ -99,24 +116,55 @@ export default function RegisterScreen() {
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
+              error={emailError}
             />
 
             <AuthField
               label="Password"
               icon="lock"
               placeholder="*************"
-              secureTextEntry
+              secureTextEntry={!isPasswordVisible}
               value={password}
               onChangeText={setPassword}
+              error={passwordError}
+              accessory={
+                <TouchableOpacity
+                  onPress={togglePasswordVisibility}
+                  accessibilityRole="button"
+                  accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
+                >
+                  <Feather
+                    name={isPasswordVisible ? 'eye-off' : 'eye'}
+                    size={20}
+                    color="#9CA3AF"
+                  />
+                </TouchableOpacity>
+              }
             />
 
             <AuthField
               label="Confirm Password"
               icon="shield"
               placeholder="*************"
-              secureTextEntry
+              secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
+              error={confirmPasswordError}
+              accessory={
+                <TouchableOpacity
+                  onPress={toggleConfirmPasswordVisibility}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isConfirmPasswordVisible ? 'Hide confirm password' : 'Show confirm password'
+                  }
+                >
+                  <Feather
+                    name={isConfirmPasswordVisible ? 'eye-off' : 'eye'}
+                    size={20}
+                    color="#9CA3AF"
+                  />
+                </TouchableOpacity>
+              }
             />
 
             {isLoading ? (

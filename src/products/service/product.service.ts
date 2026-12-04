@@ -1,7 +1,6 @@
-import axios from 'axios';
-
 import {
   API_URL,
+  apiClient,
   getApiErrorMessage,
   logApiError,
 } from '../../api/apiClient';
@@ -19,7 +18,7 @@ export const ProductService = {
     try {
       const authTokenHeader = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
       console.info('[Products] Creating product.', { categoryId: productRequest.categoryId });
-      const response = await axios.post<ProductResponse>(
+      const response = await apiClient.post<ProductResponse>(
         `${API_URL}/products/create`,
         productRequest,
         {
@@ -47,7 +46,7 @@ export const ProductService = {
   ): Promise<ProductItem[]> => {
     try {
       const authTokenHeader = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      const response = await axios.get<ProductItem[]>(
+      const response = await apiClient.get<ProductItem[]>(
         `${API_URL}/products/category/${categoryId}`,
         { headers: { Authorization: authTokenHeader } },
       );

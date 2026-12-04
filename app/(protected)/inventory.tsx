@@ -110,7 +110,22 @@ export default function InventoryScreen() {
           const status = stockLabel(item.stock);
 
           return (
-            <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.card}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver detalle de ${item.title}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/product-detail',
+                  params: {
+                    productId: item.id,
+                    name: item.title,
+                    imageUrl: item.image,
+                    initialStock: String(item.stock),
+                  },
+                })
+              }
+            >
               <Image source={{ uri: item.image }} style={styles.productImage} />
               <View style={styles.cardBody}>
                 <Text style={styles.productTitle}>{item.title}</Text>
@@ -126,7 +141,7 @@ export default function InventoryScreen() {
                   </View>
                 </View>
               </View>
-            </View>
+            </TouchableOpacity>
           );
         }}
       />

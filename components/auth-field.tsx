@@ -2,11 +2,14 @@ import { Feather } from '@expo/vector-icons';
 import { ReactNode } from 'react';
 import { Text, TextInput, TextInputProps, View } from 'react-native';
 
+import { FieldError } from '@/components/field-error';
+
 type AuthFieldProps = TextInputProps & {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   labelRight?: ReactNode;
   accessory?: ReactNode;
+  error?: string | null;
 };
 
 export function AuthField({
@@ -14,6 +17,7 @@ export function AuthField({
   icon,
   labelRight,
   accessory,
+  error,
   ...inputProps
 }: AuthFieldProps) {
   return (
@@ -31,6 +35,7 @@ export function AuthField({
         />
         {accessory}
       </View>
+      <FieldError message={error ?? null} />
     </View>
   );
 }

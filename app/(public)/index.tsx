@@ -23,6 +23,8 @@ export default function LoginScreen() {
     setPassword,
     isLoading,
     errorMessage,
+    emailError,
+    passwordError,
     isPasswordVisible,
     togglePasswordVisibility,
     handleLogin,
@@ -65,6 +67,7 @@ export default function LoginScreen() {
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
+              error={emailError}
             />
 
             <AuthField
@@ -74,13 +77,18 @@ export default function LoginScreen() {
               secureTextEntry={!isPasswordVisible}
               value={password}
               onChangeText={setPassword}
+              error={passwordError}
               labelRight={
                 <TouchableOpacity>
                   <Text className="font-semibold text-[#006C47]">Forgot Password?</Text>
                 </TouchableOpacity>
               }
               accessory={
-                <TouchableOpacity onPress={togglePasswordVisibility}>
+                <TouchableOpacity
+                  onPress={togglePasswordVisibility}
+                  accessibilityRole="button"
+                  accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
+                >
                   <Feather
                     name={isPasswordVisible ? 'eye-off' : 'eye'}
                     size={20}

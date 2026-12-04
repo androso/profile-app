@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { FieldError } from "@/components/field-error";
 import { useDrawer } from "../../src/admin/viewmodels/use-drawer";
 import { useProfile } from "../../src/admin/viewmodels/use-profile";
 import { useAuth } from "../../src/context/AuthContext";
@@ -30,6 +31,9 @@ export default function ProfileScreen() {
 		setPhone,
 		isUpdating,
 		errorMessage,
+		nameError,
+		lastNameError,
+		phoneError,
 		successMessage,
 		handleUpdateUser,
 	} = useProfile();
@@ -100,6 +104,7 @@ export default function ProfileScreen() {
 								accessibilityLabel="Name"
 							/>
 						</View>
+						<FieldError message={nameError} />
 					</View>
 					<View style={styles.inputGroup}>
 						<Text style={styles.inputLabel}>Last name</Text>
@@ -119,6 +124,7 @@ export default function ProfileScreen() {
 								accessibilityLabel="Last name"
 							/>
 						</View>
+						<FieldError message={lastNameError} />
 					</View>
 					<View style={styles.inputGroup}>
 						<Text style={styles.inputLabel}>Email address</Text>
@@ -155,6 +161,7 @@ export default function ProfileScreen() {
 								accessibilityLabel="Phone number"
 							/>
 						</View>
+						<FieldError message={phoneError} />
 					</View>
 					{errorMessage ? (
 						<Text

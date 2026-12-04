@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FieldError } from '@/components/field-error';
 import { useCreateProduct } from '../../src/products/viewmodels/useCreateProduct';
 
 export default function CreateProductScreen() {
@@ -27,6 +28,7 @@ export default function CreateProductScreen() {
   const {
     name,
     setName,
+    nameError,
     categoryId,
     setCategoryId,
     selectedCategoryName,
@@ -41,12 +43,16 @@ export default function CreateProductScreen() {
     setDescription,
     regularPrice,
     setRegularPrice,
+    regularPriceError,
     offerPrice,
     setOfferPrice,
+    offerPriceError,
     initialStock,
     setInitialStock,
+    initialStockError,
     minStockAlert,
     setMinStockAlert,
+    minStockAlertError,
     isLoadingProduct,
     errorMessage,
     submitProduct,
@@ -97,6 +103,7 @@ export default function CreateProductScreen() {
                 onChangeText={setName}
                 editable={!isLoadingProduct}
               />
+              <FieldError message={nameError} />
             </View>
 
             <View style={styles.inputGroup}>
@@ -182,6 +189,7 @@ export default function CreateProductScreen() {
                     editable={!isLoadingProduct}
                   />
                 </View>
+                <FieldError message={regularPriceError} />
               </View>
               <View style={styles.column}>
                 <Text style={styles.inputLabel}>Precio de oferta</Text>
@@ -196,6 +204,7 @@ export default function CreateProductScreen() {
                     editable={!isLoadingProduct}
                   />
                 </View>
+                <FieldError message={offerPriceError} />
               </View>
             </View>
 
@@ -212,6 +221,7 @@ export default function CreateProductScreen() {
                     editable={!isLoadingProduct}
                   />
                 </View>
+                <FieldError message={initialStockError} />
               </View>
               <View style={styles.column}>
                 <Text style={styles.inputLabel}>Stock mínimo</Text>
@@ -225,6 +235,7 @@ export default function CreateProductScreen() {
                     editable={!isLoadingProduct}
                   />
                 </View>
+                <FieldError message={minStockAlertError} />
               </View>
             </View>
 
